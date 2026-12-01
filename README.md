@@ -12,7 +12,7 @@ Metalsmith plugin that generates metadata for blog pagination for pages built wi
 - Generates pagination metadata for blog landing pages built with a modular/sectioned page paradigm
 - Fills in `pagingParams` on a section marked `hasPagingParams: true`
 - Optionally counts posts from a named `@metalsmith/collections` collection
-- **ESM-only**, requires Node >= 22. CommonJS consumers can load it on Node 22 via the built-in ESM interop.
+- **ESM-only**, requires Node >= 22. CommonJS projects on Node 22.12 or newer can still load it; the plugin is the `default` property of the loaded module.
 
 ## Requirements
 
