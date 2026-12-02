@@ -72,6 +72,10 @@ and serves as page 1, and adds one deep copy of the main template per further pa
 `<blogDirectory>/<n>.md` (`blog/2.md`, `blog/3.md`, ...), each with its own paging values. After
 Markdown and Permalinks these become `/blog/2/`, `/blog/3/` and so on.
 
+A single page has no pager. That is why the main template gets no paging values when everything
+fits on one page: the missing `pagingParams` is the signal for the template to show all posts and
+leave the pager out.
+
 The plugin does not select or attach the posts. The template of the section reads the collection and
 slices it with `pageStart` and `pageLength`.
 
@@ -200,10 +204,12 @@ metalsmith.use(
 
 During the build process, the plugin will create a set of blog landing pages with the specified
 number of blog posts per page, e.g. `/blog/`, `/blog/2/`, `/blog/3/`... In a Nunjucks template,
-with `params` set to the section's `pagingParams`, a pager would be constructed like this:
+with `params` set to the section's `pagingParams`, a pager would be constructed like this. The
+outer condition leaves the pager out when there is only one page, where `params` is undefined:
 
 <!-- prettier-ignore -->
 ```html
+{% if params and params.numberOfPages > 1 %}
 <ul class="blogs-pagination">
   {% for i in range(0, params.numberOfPages) -%}
   <li {% if (i + 1) == params.pageNumber %}class="active"{% endif %}>
@@ -215,6 +221,7 @@ with `params` set to the section's `pagingParams`, a pager would be constructed 
   </li>
   {%- endfor %}
 </ul>
+{% endif %}
 ```
 
 A

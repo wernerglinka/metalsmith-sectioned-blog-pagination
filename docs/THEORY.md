@@ -58,9 +58,11 @@ section flagged `hasPagingParams: true`, it:
 
 ## Invariants and failure modes
 
-- **A single page gets no paging values.** When all posts fit on one page the
-  main template is left untouched, so its section has no `pagingParams` unless
-  the frontmatter declared them. Templates have to allow for that.
+- **A single page has no pager, so it gets no paging values.** This is a
+  decision, not an omission. When all posts fit on one page the main template
+  is left untouched, so its section has no `pagingParams` unless the
+  frontmatter declared them. Templates read the missing object as "show every
+  post and no pager".
 - **Main template must exist.** `validateFiles` fails the build if the named
   `mainTemplate` is absent rather than silently producing nothing.
 - **Options are copied, not mutated.** Defaults merge into a fresh `opts` object
