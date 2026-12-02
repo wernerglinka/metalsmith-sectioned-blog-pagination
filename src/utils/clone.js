@@ -12,6 +12,12 @@ export function deepClone(obj) {
     return obj;
   }
 
+  // A Buffer has to stay a Buffer. Copied key by key, the page's contents
+  // would turn into a plain object that no later plugin can read.
+  if (Buffer.isBuffer(obj)) {
+    return Buffer.from(obj);
+  }
+
   if (obj instanceof Date) {
     return new Date(obj.getTime());
   }

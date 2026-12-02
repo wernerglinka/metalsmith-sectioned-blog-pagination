@@ -185,7 +185,7 @@ describe('blogPages plugin — error handling', () => {
       await buildWith('basic', [blogPages({ pagesPerPage: -1 })]);
       assert.fail('should have thrown');
     } catch (err) {
-      assert.equal(err.message, 'pagesPerPage must be greater than 0');
+      assert.equal(err.message, 'pagesPerPage must be an integer greater than 0');
     }
   });
 
@@ -223,6 +223,69 @@ describe('blogPages plugin — error handling', () => {
       assert.fail('should have thrown');
     } catch (err) {
       assert.equal(err.message, 'mainTemplate must be a string');
+    }
+  });
+});
+
+describe('blogPages plugin — December 2026 review', () => {
+  /**
+   * Run the plugin against in-memory files with a real Metalsmith instance
+   * @param {Object} files - Metalsmith files object
+   * @param {Object} options - Plugin options
+   * @returns {Promise<Object>} The files object after the plugin ran
+   */
+  const run = (files, options) =>
+    new Promise((resolve, reject) => {
+      const ms = Metalsmith(fixturesDir);
+      blogPages(options)(files, ms, (err) => (err ? reject(err) : resolve(files)));
+    });
+
+  const template = () => ({
+    title: 'Blog',
+    sections: [{ sectionType: 'blog-list', hasPagingParams: true }],
+    contents: Buffer.from('Intro text')
+  });
+
+  const posts = (dir, count) =>
+    Object.fromEntries(
+      Array.from({ length: count }, (_, i) => [`${dir}/post-${i + 1}.md`, { contents: Buffer.from('post') }])
+    );
+
+  it('keeps contents a Buffer on generated pages', async () => {
+    const files = await run({ 'blog.md': template(), ...posts('blog', 3) }, { pagesPerPage: 2 });
+
+    assert.ok(Buffer.isBuffer(files['blog/2.md'].contents));
+    assert.equal(files['blog/2.md'].contents.toString(), 'Intro text');
+    assert.notEqual(files['blog/2.md'].contents, files['blog.md'].contents);
+  });
+
+  it('accepts blogDirectory without a trailing slash and counts only that directory', async () => {
+    const files = await run(
+      { 'blog.md': template(), 'blog-archive/old.md': { contents: Buffer.from('') }, ...posts('blog', 4) },
+      { pagesPerPage: 2, blogDirectory: 'blog' }
+    );
+
+    assert.equal(files['blog.md'].sections[0].pagingParams.numberOfBlogs, 4);
+    assert.ok(files['blog/2.md']);
+    assert.equal(files['blog/3.md'], undefined);
+  });
+
+  it('does not count a main template that lives in the blog directory', async () => {
+    const files = await run(
+      { 'blog/index.md': template(), ...posts('blog', 4) },
+      { pagesPerPage: 2, mainTemplate: 'blog/index.md' }
+    );
+
+    assert.equal(files['blog/index.md'].sections[0].pagingParams.numberOfBlogs, 4);
+    assert.equal(files['blog/3.md'], undefined);
+  });
+
+  it('rejects a pagesPerPage that is not a positive integer', async () => {
+    for (const pagesPerPage of ['6', 2.5, Number.NaN, null]) {
+      await assert.rejects(
+        run({ 'blog.md': template(), ...posts('blog', 3) }, { pagesPerPage }),
+        /pagesPerPage must be an integer greater than 0/
+      );
     }
   });
 });

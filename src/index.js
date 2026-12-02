@@ -63,8 +63,12 @@ function blogPages(options = {}) {
         postCount = collection.length;
         debug('Using collection "%s" with %d posts', opts.collectionName, postCount);
       } else {
-        postCount = Object.keys(files).filter((file) => file.startsWith(opts.blogDirectory)).length;
-        debug('Scanning directory "%s", found %d files', opts.blogDirectory, postCount);
+        // Match on the directory with exactly one trailing slash, so that
+        // "blog" does not also count blog.md or blog-archive/. The main
+        // template is not a post, even when it lives in the directory.
+        const prefix = `${opts.blogDirectory.replace(/\/+$/, '')}/`;
+        postCount = Object.keys(files).filter((file) => file.startsWith(prefix) && file !== opts.mainTemplate).length;
+        debug('Scanning directory "%s", found %d files', prefix, postCount);
       }
 
       if (postCount === 0) {
@@ -97,7 +101,7 @@ function blogPages(options = {}) {
       debug('Updated main template %s with pagination parameters', opts.mainTemplate);
 
       // Use configured blog directory for output paths (removes trailing slash if present)
-      const blogDir = opts.blogDirectory.replace(/\/$/, '');
+      const blogDir = opts.blogDirectory.replace(/\/+$/, '');
 
       // Generate additional pages
       for (let page = 2; page <= totalPages; page++) {

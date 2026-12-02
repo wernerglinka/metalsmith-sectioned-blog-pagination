@@ -8,8 +8,8 @@
  * @throws {Error} If options are invalid
  */
 export function validateOptions(options) {
-  if (options.pagesPerPage <= 0) {
-    throw new Error('pagesPerPage must be greater than 0');
+  if (!Number.isInteger(options.pagesPerPage) || options.pagesPerPage <= 0) {
+    throw new Error('pagesPerPage must be an integer greater than 0');
   }
   if (typeof options.blogDirectory !== 'string') {
     throw new Error('blogDirectory must be a string');
