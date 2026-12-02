@@ -14,8 +14,8 @@ a named `@metalsmith/collections` collection. Runs before Markdown/Permalinks/
 Layouts. Logic is split across `src/utils/` (validation, clone, update).
 
 ESM-only Metalsmith plugin, published directly from `src/` (no build step),
-targeting Node.js 22+. CommonJS consumers can still load it via Node 22's ESM
-interop. It has **no runtime dependencies**; `@metalsmith/collections` is a test
+targeting Node.js 22+. CommonJS consumers on Node 22.12 or newer can still load it; the plugin arrives
+as the `default` property. It has **no runtime dependencies**; `@metalsmith/collections` is a test
 devDependency (fixtures build real collections).
 
 ## MCP Server Integration (CRITICAL)

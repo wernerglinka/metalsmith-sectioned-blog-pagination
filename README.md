@@ -1,6 +1,6 @@
 # Metalsmith Sectioned Blog Pagination
 
-Metalsmith plugin that generates metadata for blog pagination for pages built with a
+Metalsmith plugin that generates the numbered blog landing pages and their pagination metadata for pages built with a
 [modular page building paradigm](https://metalsmith-components.netlify.app/).
 
 [![metalsmith: plugin][metalsmith-badge]][metalsmith-url] [![npm: version][npm-badge]][npm-url]
@@ -9,6 +9,7 @@ Metalsmith plugin that generates metadata for blog pagination for pages built wi
 
 ## Features
 
+- Generates the numbered landing pages (`blog/2.md`, `blog/3.md`, ...) as copies of one main template
 - Generates pagination metadata for blog landing pages built with a modular/sectioned page paradigm
 - Fills in `pagingParams` on a section marked `hasPagingParams: true`
 - Optionally counts posts from a named `@metalsmith/collections` collection
@@ -17,7 +18,7 @@ Metalsmith plugin that generates metadata for blog pagination for pages built wi
 ## Requirements
 
 - Node.js >= 22.0.0
-- Metalsmith >= 2.6.0
+- Metalsmith 2.5 or newer (the plugin uses `metalsmith.debug`)
 
 ## Installation
 
@@ -32,6 +33,13 @@ Pass options to `metalsmith-sectioned-blog-pagination` in `metalsmith.use` :
 The plugin must be used before the Markdown, Permalinks and Layouts plugins.
 
 ```js
+import Metalsmith from 'metalsmith';
+import collections from '@metalsmith/collections';
+import markdown from '@metalsmith/markdown';
+import permalinks from '@metalsmith/permalinks';
+import layouts from '@metalsmith/layouts';
+import blogPages from 'metalsmith-sectioned-blog-pagination';
+
 Metalsmith(import.meta.dirname)
   .use(collections({
     blog: {
@@ -49,15 +57,34 @@ Metalsmith(import.meta.dirname)
   .use(markdown())
   .use(permalinks())
   .use(layouts())
-  ...
+  .build((err) => {
+    if (err) throw err;
+  });
 ```
+
+## What the plugin does
+
+The plugin counts the posts, either every file under `blogDirectory` (the main template itself
+excluded) or the members of the collection named by `collectionName`. When they fit on one page, or
+there are none, it does nothing at all: no pages are created and the main template is left without
+paging values. Otherwise it fills in the paging values on the main template, which stays where it is
+and serves as page 1, and adds one deep copy of the main template per further page at
+`<blogDirectory>/<n>.md` (`blog/2.md`, `blog/3.md`, ...), each with its own paging values. After
+Markdown and Permalinks these become `/blog/2/`, `/blog/3/` and so on.
+
+The plugin does not select or attach the posts. The template of the section reads the collection and
+slices it with `pageStart` and `pageLength`.
+
+The build fails when the main template is missing, when it has no section with
+`hasPagingParams: true`, when `collectionName` names a collection that does not exist, or when
+`pagesPerPage` is not a positive integer.
 
 ## Options
 
 | Option           | Type     | Default     | Description                                                                                                                                                                                                                                                                                                                                                        |
 | ---------------- | -------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `pagesPerPage`   | `number` | `6`         | Number of blog posts to display per page                                                                                                                                                                                                                                                                                                                           |
-| `blogDirectory`  | `string` | `'blog/'`   | Directory containing blog post files (with trailing slash)                                                                                                                                                                                                                                                                                                         |
+| `pagesPerPage`   | `number` | `6`         | Number of blog posts to display per page; a positive integer                                                                                                                                                                                                                                                                                                       |
+| `blogDirectory`  | `string` | `'blog/'`   | Directory containing blog post files, relative to the Metalsmith source directory. The trailing slash is optional. The generated pages are written here                                                                                                                                                                                                             |
 | `mainTemplate`   | `string` | `'blog.md'` | Main blog template file to use as template for pagination                                                                                                                                                                                                                                                                                                          |
 | `collectionName` | `string` | none        | Name of a [@metalsmith/collections](https://github.com/metalsmith/collections) collection to count posts from, instead of scanning `blogDirectory`. Use this when the directory holds files that are not collection members (category landing pages, generated pages), which would otherwise inflate the page count. Requires the collections plugin to run first. |
 
@@ -72,7 +99,7 @@ sections:
     hasPagingParams: true
 ```
 
-After the build the section carries:
+When more than one page is needed, the section carries:
 
 ```yaml
 pagingParams:
@@ -168,17 +195,18 @@ metalsmith.use(
     mainTemplate: 'articles.md',
   })
 );
-// This will create: /content/articles/, /content/articles/2/, etc.
+// This adds content/articles/2.md, content/articles/3.md, etc.
 ```
 
 During the build process, the plugin will create a set of blog landing pages with the specified
-number of blog posts per page, e.g. `/blog/`, `/blog/2`, `/blog/3`... In a Nunjucks template, a
-pager would be constructed like this:
+number of blog posts per page, e.g. `/blog/`, `/blog/2/`, `/blog/3/`... In a Nunjucks template,
+with `params` set to the section's `pagingParams`, a pager would be constructed like this:
 
+<!-- prettier-ignore -->
 ```html
 <ul class="blogs-pagination">
   {% for i in range(0, params.numberOfPages) -%}
-  <li {% if ((i + 1)="" ="params.pageNumber)" %}class="active" {% endif %}>
+  <li {% if (i + 1) == params.pageNumber %}class="active"{% endif %}>
     {% if i == 0 %}
     <a href="/blog/">1</a>
     {% else %}
@@ -189,9 +217,9 @@ pager would be constructed like this:
 </ul>
 ```
 
-And
+A
 [complete template implementation in Nunjucks](https://github.com/wernerglinka/glinka.dev.2024/blob/main/templates/blocks/all-blogs.njk)
-for such a blog landing page can be viewed here. And here is an example of
+for such a blog landing page is available, and here is an example of
 [an implementation](https://www.glinka.co/blog/).
 
 ### Debug
@@ -201,14 +229,15 @@ To enable debug logs, set the `DEBUG` environment variable to
 
 Linux/Mac:
 
-```
-DEBUG=metalsmith-sectioned-blog-pagination
+```bash
+DEBUG=metalsmith-sectioned-blog-pagination node metalsmith.js
 ```
 
 Windows:
 
 ```
 set DEBUG=metalsmith-sectioned-blog-pagination
+node metalsmith.js
 ```
 
 ### CLI usage

@@ -22,16 +22,20 @@ frontmatter objects. Given a main template (default `blog.md`) that contains a
 section flagged `hasPagingParams: true`, it:
 
 1. **Validates** options and that the main template exists (`utils/validation.js`).
-2. **Counts posts** — either by scanning `blogDirectory` or, when
+2. **Counts posts** — either by scanning `blogDirectory` (the main template
+   itself is never counted) or, when
    `collectionName` is set, by reading the named `@metalsmith/collections`
    collection from metadata.
-3. **Computes page count** from the post count and `pagesPerPage`.
-4. **Clones the template** once per page (`utils/clone.js`, a deep clone so
-   pages don't share section objects), and for each clone fills in the section's
-   `pagingParams` (`utils/update.js`): `numberOfBlogs`, `numberOfPages`,
-   `pageLength`, `pageStart`, `pageNumber`.
-5. **Writes** the generated pages into the files object at the paginated paths
-   and removes the original template so it isn't emitted twice.
+3. **Computes page count** from the post count and `pagesPerPage`. With no
+   posts, or with a single page, the plugin stops here and changes nothing.
+4. **Updates the main template in place** with the paging values for page 1
+   (`utils/update.js`): `numberOfBlogs`, `numberOfPages`, `pageLength`,
+   `pageStart`, `pageNumber`. The main template stays in the files object at
+   its own path and is page 1.
+5. **Clones the template** once for each page from 2 on (`utils/clone.js`, a
+   deep clone so pages don't share section objects), fills in that clone's
+   paging values and writes it to `<blogDirectory>/<n>.md`. Buffers are copied
+   as Buffers, so each generated page has readable `contents`.
 
 ## Key decisions
 
@@ -54,6 +58,9 @@ section flagged `hasPagingParams: true`, it:
 
 ## Invariants and failure modes
 
+- **A single page gets no paging values.** When all posts fit on one page the
+  main template is left untouched, so its section has no `pagingParams` unless
+  the frontmatter declared them. Templates have to allow for that.
 - **Main template must exist.** `validateFiles` fails the build if the named
   `mainTemplate` is absent rather than silently producing nothing.
 - **Options are copied, not mutated.** Defaults merge into a fresh `opts` object
